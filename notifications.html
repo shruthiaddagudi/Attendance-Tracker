@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Notifications</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f9fafb;
+    }
+    header {
+      background: #2563eb;
+      color: white;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; }
+    .bell {
+      position: relative;
+      font-size: 28px;
+      cursor: pointer;
+    }
+    .badge {
+      position: absolute;
+      top: -5px;
+      right: -10px;
+      background: red;
+      color: white;
+      border-radius: 50%;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+    main {
+      padding: 20px;
+    }
+    .notification {
+      background: white;
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .notification.unread {
+      background: #e0f2fe;
+      border-left: 5px solid #2563eb;
+    }
+    .actions button {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 5px;
+      margin-left: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .mark-read { background: #2563eb; color: white; }
+    .delete { background: #ef4444; color: white; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Attendance Notifications</h1>
+    <div class="bell">🔔 <span id="notifCount" class="badge">0</span></div>
+  </header>
+
+  <main id="notifList">
+    <!-- Notifications will load here -->
+  </main>
+
+  <script>
+    // Example notifications
+    let notifications = [
+      { id: 1, text: "Roll No. 21CS002 (B. Kumar) marked Absent today.", read: false },
+      { id: 2, text: "Attendance Report generated for 09-09-2025.", read: false },
+      { id: 3, text: "Reminder: Submit attendance before 5 PM.", read: true }
+    ];
+
+    const notifList = document.getElementById("notifList");
+    const notifCount = document.getElementById("notifCount");
+
+    function renderNotifications() {
+      notifList.innerHTML = "";
+      let unreadCount = 0;
+
+      notifications.forEach(n => {
+        if (!n.read) unreadCount++;
+        const div = document.createElement("div");
+        div.className = "notification" + (n.read ? "" : " unread");
+        div.innerHTML = `
+          <span>${n.text}</span>
+          <div class="actions">
+            ${n.read ? "" : `<button class="mark-read" onclick="markRead(${n.id})">Mark Read</button>`}
+            <button class="delete" onclick="deleteNotif(${n.id})">Delete</button>
+          </div>
+        `;
+        notifList.appendChild(div);
+      });
+
+      notifCount.textContent = unreadCount;
+      notifCount.style.display = unreadCount > 0 ? "inline-block" : "none";
+    }
+
+    function markRead(id) {
+      notifications = notifications.map(n => n.id === id ? { ...n, read: true } : n);
+      renderNotifications();
+    }
+
+    function deleteNotif(id) {
+      notifications = notifications.filter(n => n.id !== id);
+      renderNotifications();
+    }
+
+    renderNotifications();
+  </script>
+</body>
+</html>

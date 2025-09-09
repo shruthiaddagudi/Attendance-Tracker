@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Attendance Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;           /* slate-900 */
+      --card: #111827ee;       /* gray-900 */
+      --muted: #94a3b8;        /* slate-400 */
+      --text: #e5e7eb;         /* gray-200 */
+      --accent: #22c55e;       /* green-500 */
+      --accent-2: #3b82f6;     /* blue-500 */
+      --danger: #ef4444;       /* red-500 */
+      --warning: #f59e0b;      /* amber-500 */
+      --ring: #334155;         /* slate-700 */
+      --chip: #0b1224;         /* darker */
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 10% -20%, #1f2937 0, #0f172a 55%) no-repeat var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1100px; margin: 28px auto; padding: 0 16px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h1 { font-size: 1.6rem; margin: 0; letter-spacing: 0.3px; }
+    .badge { font-size: .8rem; padding: 4px 8px; border: 1px solid var(--ring); border-radius: 999px; color: var(--muted); background: #0b1224; }
+
+    .grid { display: grid; grid-template-columns: 1.2fr 2fr; gap: 16px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00)); border: 1px solid var(--ring); box-shadow: 0 6px 24px rgba(0,0,0,0.35); border-radius: 16px; padding: 14px; }
+    .card h2 { margin: 4px 0 12px; font-size: 1.05rem; color: #f1f5f9; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row > * { flex: 1 1 auto; }
+
+    input[type="text"], input[type="date"], input[type="search"], select { width: 100%; padding: 10px 12px; border: 1px solid var(--ring); background: #0b1224; color: var(--text); border-radius: 10px; outline: none; }
+    input::placeholder { color: #7c8aa3; }
+
+    .btn { appearance: none; border: 1px solid var(--ring); background: #0b1224; color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; transition: transform .04s ease, background .2s; font-weight: 600; }
+    .btn:hover { background: #0f1a33; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { border-color: transparent; background: linear-gradient(180deg, rgba(34,197,94,0.9), rgba(34,197,94,0.8)); color: #04130a; }
+    .btn.blue { border-color: transparent; background: linear-gradient(180deg, rgba(59,130,246,0.9), rgba(59,130,246,0.8)); color: #031226; }
+    .btn.ghost { background: transparent; }
+    .btn.danger { background: linear-gradient(180deg, rgba(239,68,68,0.9), rgba(239,68,68,0.8)); border-color: transparent; color: #2a0909; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th { position: sticky; top: 0; z-index: 2; background: #0c1429; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px dashed #1f2a44; font-size: .95rem; }
+
+    .status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--ring); font-weight: 600; }
+    .status.P { background: #052610; color: #34d399; border-color: #065f46; }
+    .status.A { background: #2a0c0d; color: #fca5a5; border-color: #7f1d1d; }
+    .status.L { background: #291a05; color: #fdba74; border-color: #92400e; }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--ring); background: var(--chip); color: var(--muted); font-size: .85rem; }
+
+    .footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 10px; }
+
+    .small { font-size: .85rem; color: var(--muted); }
+    .right { margin-left: auto; }
+
+    .table-wrap { max-height: 56vh; overflow: auto; border: 1px solid var(--ring); border-radius: 12px; }
+
+    .percent { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+
+    .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📋 Student Attendance Tracker</h1>
+      <span class="badge">Data saved in your browser (LocalStorage)</span>
+    </header>
+
+    <div class="grid">
+      <!-- Controls / Setup -->
+      <section class="card" aria-labelledby="controls-title">
+        <h2 id="controls-title">Class Controls</h2>
+        <div class="row" style="margin-bottom:10px">
+          <input id="datePicker" type="date" />
+          <input id="search" type="search" placeholder="Search by name or roll no." />
+        </div>
+        <div class="row" style="margin-bottom:10px">
+          <input id="nameInput" type="text" placeholder="Student name (e.g., A. Sharma)" />
+          <input id="rollInput" type="text" placeholder="Roll number (e.g., 21CS001)" />
+          <button id="addBtn" class="btn primary">Add Student</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="allPresent">Mark All Present</button>
+          <button class="btn" id="allAbsent">Mark All Absent</button>
+          <button class="btn" id="allLeave">Mark All Leave</button>
+          <button class="btn blue" id="saveBtn">Save Today</button>
+        </div>
+        <div class="footer">
+          <div class="chips">
+            <span class="chip">P = Present</span>
+            <span class="chip">A = Absent</span>
+            <span class="chip">L = Leave</span>
+          </div>
+          <div class="row" style="gap:8px; flex-wrap:nowrap;">
+            <button class="btn ghost" id="exportBtn" title="Export all records as CSV">Export CSV</button>
+            <button class="btn ghost" id="printBtn" title="Print current date view">Print</button>
+            <button class="btn danger" id="resetBtn" title="Danger: Clears all data">Reset All</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats / Summary -->
+      <section class="card" aria-labelledby="summary-title">
+        <h2 id="summary-title">Quick Summary</h2>
+        <div id="summary" class="small">No students yet. Add a few to get started.</div>
+      </section>
+    </div>
+
+    <!-- Table -->
+    <section class="card" style="margin-top:16px" aria-labelledby="table-title">
+      <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h2 id="table-title">Attendance</h2>
+        <div class="small muted" id="dateLabel">—</div>
+      </div>
+      <div class="table-wrap">
+        <table id="table" role="grid" aria-describedby="table-title">
+          <thead>
+            <tr>
+              <th style="width: 120px">Roll No.</th>
+              <th>Name</th>
+              <th style="width: 180px">Status</th>
+              <th style="width: 150px">% Present</th>
+              <th style="width: 140px">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <!-- rows injected -->
+          </tbody>
+        </table>
+      </div>
+      <div class="small muted" style="margin-top:8px">Tip: click a name or roll to edit. Status options: P / A / L.</div>
+    </section>
+  </div>
+
+  <template id="rowTemplate">
+    <tr>
+      <td data-field="roll" contenteditable="true"></td>
+      <td data-field="name" contenteditable="true"></td>
+      <td>
+        <select data-field="status">
+          <option value="P">Present</option>
+          <option value="A">Absent</option>
+          <option value="L">Leave</option>
+        </select>
+      </td>
+      <td><span class="percent" data-field="percent">—</span></td>
+      <td>
+        <button class="btn ghost" data-action="clear">Clear</button>
+        <button class="btn ghost" data-action="remove">Remove</button>
+      </td>
+    </tr>
+  </template>
+
+  <script>
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+
+    // LocalStorage keys
+    const LS = {
+      students: 'att_students_v1',    // array of {id, name, roll}
+      records:  'att_records_v1'      // { 'YYYY-MM-DD': { [studentId]: 'P'|'A'|'L' } }
+    };
+
+    // In-memory state
+    let students = load(LS.students, []);
+    let records  = load(LS.records,  {});
+
+    // Elements
+    const datePicker = $('#datePicker');
+    const search = $('#search');
+    const nameInput = $('#nameInput');
+    const rollInput = $('#rollInput');
+    const addBtn = $('#addBtn');
+    const allPresent = $('#allPresent');
+    const allAbsent = $('#allAbsent');
+    const allLeave = $('#allLeave');
+    const saveBtn = $('#saveBtn');
+    const resetBtn = $('#resetBtn');
+    const exportBtn = $('#exportBtn');
+    const printBtn = $('#printBtn');
+    const tbody = $('#tbody');
+    const rowTpl = $('#rowTemplate');
+    const dateLabel = $('#dateLabel');
+    const summary = $('#summary');
+
+    // Init
+    datePicker.value = new Date().toISOString().slice(0,10);
+    render();
+
+    // Event wiring
+    addBtn.addEventListener('click', onAddStudent);
+    search.addEventListener('input', renderRows);
+    datePicker.addEventListener('change', render);
+    allPresent.addEventListener('click', () => setAll('P'));
+    allAbsent.addEventListener('click', () => setAll('A'));
+    allLeave.addEventListener('click', () => setAll('L'));
+    saveBtn.addEventListener('click', saveCurrentDate);
+    resetBtn.addEventListener('click', hardReset);
+    exportBtn.addEventListener('click', exportCSV);
+    printBtn.addEventListener('click', () => window.print());
+
+    // Helpers
+    function load(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    }
+    function persist() {
+      localStorage.setItem(LS.students, JSON.stringify(students));
+      localStorage.setItem(LS.records, JSON.stringify(records));
+    }
+    function uid() { return Math.random().toString(36).slice(2, 10); }
+
+    function onAddStudent() {
+      const name = nameInput.value.trim();
+      const roll = rollInput.value.trim();
+      if (!name || !roll) { alert('Please enter both Name and Roll number.'); return; }
+      // prevent duplicate roll
+      if (students.some(s => s.roll.toLowerCase() === roll.toLowerCase())) {
+        alert('A student with this Roll number already exists.');
+        return;
+      }
+      students.push({ id: uid(), name, roll });
+      nameInput.value = ''; rollInput.value = '';
+      students.sort((a,b) => a.roll.localeCompare(b.roll, undefined, {numeric:true, sensitivity:'base'}));
+      persist();
+      renderRows();
+      updateSummary();
+    }
+
+    function getDateKey() { return datePicker.value; }
+
+    function setAll(status) {
+      const dateKey = getDateKey();
+      if (!records[dateKey]) records[dateKey] = {};
+      const ids = filteredStudents().map(s => s.id); // only visible rows
+      ids.forEach(id => records[dateKey][id] = status);
+      persist();
+      renderRows();
+    }
+
+    function saveCurrentDate() {
+      // Already persisted on interaction; here we just confirm
+      alert(`Attendance saved for ${fmtDate(getDateKey())}.`);
+    }
+
+    function render() {
+      dateLabel.textContent = fmtDate(getDateKey());
+      renderRows();
+      updateSummary();
+    }
+
+    function filteredStudents() {
+      const q = search.value.trim().toLowerCase();
+      if (!q) return students;
+      return students.filter(s => s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q));
+    }
+
+    function renderRows() {
+      const dateKey = getDateKey();
+      const dayRec = records[dateKey] || {};
+      tbody.innerHTML = '';
+
+      for (const s of filteredStudents()) {
+        const row = rowTpl.content.firstElementChild.cloneNode(true);
+        const tdRoll = row.querySelector('[data-field="roll"]');
+        const tdName = row.querySelector('[data-field="name"]');
+        const sel = row.querySelector('[data-field="status"]');
+        const percent = row.querySelector('[data-field="percent"]');
+        const btnClear = row.querySelector('[data-action="clear"]');
+        const btnRemove = row.querySelector('[data-action="remove"]');
+
+        tdRoll.textContent = s.roll; tdName.textContent = s.name;
+        sel.value = dayRec[s.id] || 'A'; // default to Absent unless set
+
+        // Listeners per row
+        sel.addEventListener('change', () => { ensureDay(dateKey)[s.id] = sel.value; persist(); updateSummary(); });
+
+        tdRoll.addEventListener('blur', () => { s.roll = tdRoll.textContent.trim() || s.roll; persist(); renderRows(); });
+        tdName.addEventListener('blur', () => { s.name = tdName.textContent.trim() || s.name; persist(); renderRows(); });
+
+        btnClear.addEventListener('click', () => { if (!records[dateKey]) return; delete records[dateKey][s.id]; persist(); renderRows(); updateSummary(); });
+        btnRemove.addEventListener('click', () => removeStudent(s.id));
+
+        percent.textContent = computePercentPresent(s.id);
+
+        tbody.appendChild(row);
+      }
+    }
+
+    function ensureDay(dateKey) { if (!records[dateKey]) records[dateKey] = {}; return records[dateKey]; }
+
+    function computePercentPresent(studentId) {
+      let present = 0, total = 0;
+      for (const [dateKey, map] of Object.entries(records)) {
+        if (studentId in map) {
+          total++;
+          if (map[studentId] === 'P') present++;
+        }
+      }
+      return total ? Math.round((present/total)*100) + '%' : '—';
+    }
+
+    function updateSummary() {
+      const dateKey = getDateKey();
+      const dayRec = records[dateKey] || {};
+      const total = students.length;
+      let p=0,a=0,l=0,u=0; // unknown
+      for (const s of students) {
+        const st = dayRec[s.id];
+        if (!st) { u++; continue; }
+        if (st === 'P') p++; else if (st === 'A') a++; else if (st === 'L') l++;
+      }
+      const pct = total ? Math.round((p/Math.max(1, total - l))*100) : 0; // exclude Leave from denominator
+      summary.innerHTML = `
+        <div class="chips">
+          <span class="chip">Students: <strong>${total}</strong></span>
+          <span class="chip">Present: <strong>${p}</strong></span>
+          <span class="chip">Absent: <strong>${a}</strong></span>
+          <span class="chip">Leave: <strong>${l}</strong></span>
+          <span class="chip">Unmarked: <strong>${u}</strong></span>
+          <span class="chip">Today Attendance: <strong class="percent">${isFinite(pct)? pct: 0}%</strong></span>
+        </div>`;
+    }
+
+    function removeStudent(id) {
+      if (!confirm('Remove this student? This will also remove their records.')) return;
+      students = students.filter(s => s.id !== id);
+      for (const map of Object.values(records)) delete map[id];
+      persist();
+      render();
+    }
+
+    function exportCSV() {
+      const rows = [['Date','Roll No.','Name','Status']];
+      const dateKeys = Object.keys(records).sort();
+      for (const dk of dateKeys) {
+        for (const s of students) {
+          const st = records[dk]?.[s.id];
+          if (!st) continue; // export only marked entries
+          rows.push([dk, s.roll, cleanCSV(s.name), st]);
+        }
+      }
+      if (rows.length === 1) { alert('No records to export yet.'); return; }
+      const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : v).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `attendance_export_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    function cleanCSV(s){ return String(s).trim(); }
+
+    function fmtDate(iso) {
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString(undefined, { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveCurrentDate(); }
+      if (e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); window.print(); }
+    });
+  </script>
+</body>
+</html>

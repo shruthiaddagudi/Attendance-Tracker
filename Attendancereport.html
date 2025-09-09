@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Report</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f9fafb;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    header h1 { margin: 0; }
+    header a {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 20px;
+      background: #2563eb;
+      color: white;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    header a:hover { background: #1e40af; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th { background: #2563eb; color: white; }
+    tr:nth-child(even) { background: #f3f4f6; }
+    .summary {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 20px;
+    }
+    .box {
+      background: #2563eb;
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      flex: 1;
+      margin: 5px;
+      text-align: center;
+    }
+    .actions { text-align: center; margin-top: 20px; }
+    button {
+      padding: 10px 20px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      margin: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #1e40af; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Attendance Report</h1>
+    <p>Date: <span id="reportDate"></span></p>
+    <a href="attendance_marketing.html">← Back to Marketing Page</a>
+  </header>
+
+  <div class="summary">
+    <div class="box">Present: <span id="presentCount">0</span></div>
+    <div class="box">Absent: <span id="absentCount">0</span></div>
+    <div class="box">Leave: <span id="leaveCount">0</span></div>
+    <div class="box">Total: <span id="totalCount">0</span></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Name</th>
+        <th>Status</th>
+        <th>% Present</th>
+      </tr>
+    </thead>
+    <tbody id="reportBody"></tbody>
+  </table>
+
+  <div class="actions">
+    <button onclick="window.print()">Print Report</button>
+    <button onclick="exportCSV()">Export CSV</button>
+  </div>
+
+  <script>
+    const students = [
+      { roll: "21CS001", name: "A. Sharma", status: "P", percent: 90 },
+      { roll: "21CS002", name: "B. Kumar", status: "A", percent: 75 },
+      { roll: "21CS003", name: "C. Reddy", status: "L", percent: 85 },
+      { roll: "21CS004", name: "D. Singh", status: "P", percent: 95 }
+    ];
+
+    const body = document.getElementById("reportBody");
+    let present = 0, absent = 0, leave = 0;
+
+    students.forEach(s => {
+      const row = document.createElement("tr");
+      row.innerHTML = `<td>${s.roll}</td><td>${s.name}</td><td>${s.status}</td><td>${s.percent}%</td>`;
+      body.appendChild(row);
+
+      if (s.status === "P") present++;
+      else if (s.status === "A") absent++;
+      else if (s.status === "L") leave++;
+    });
+
+    document.getElementById("presentCount").textContent = present;
+    document.getElementById("absentCount").textContent = absent;
+    document.getElementById("leaveCount").textContent = leave;
+    document.getElementById("totalCount").textContent = students.length;
+    document.getElementById("reportDate").textContent = new Date().toLocaleDateString();
+
+    function exportCSV() {
+      let csv = "Roll No,Name,Status,% Present\n";
+      students.forEach(s => { csv += `${s.roll},${s.name},${s.status},${s.percent}%\n`; });
+      const blob = new Blob([csv], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "attendance_report.csv";
+      link.click();
+    }
+  </script>
+</body>
+</html>
